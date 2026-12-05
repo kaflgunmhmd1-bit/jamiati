@@ -1,6 +1,5 @@
-const supabaseUrl = '';
-const supabaseAnonKey = '';
-bool get demoMode => supabaseUrl.isEmpty;
+const supabaseUrl = 'https://ncbhshmmjapuopmedeew.supabase.co';
+const supabaseAnonKey = 'sb_publishable_kvjHdpKBgfKPqo1iyGxfiw_bHfwTn-j';
 
 const appNameAr = 'جامعتي';
 const appNameEn = 'My University';
