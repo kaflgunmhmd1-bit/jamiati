@@ -264,7 +264,13 @@ class StudentPage extends StatelessWidget {
               if (st != null)
                 Text('${st['college'] ?? ''} • ${st['dept'] ?? ''}'),
               const SizedBox(height: 16),
-              Text(t('خدمات الطالب قريباً', 'Student services coming soon')),
+              ElevatedButton.icon(
+  icon: const Icon(Icons.grade),
+  label: Text(t('نتائجي', 'My Results')),
+  onPressed: () => Navigator.push(c,
+      MaterialPageRoute(builder: (_) => const StudentResultsPage())),
+),
+const SizedBox(height: 8),
             ]),
           );
         },
