@@ -213,6 +213,12 @@ class AdminPage extends StatelessWidget {
         appBar: AppBar(
             title: Text(t('لوحة الإدارة', 'Admin')),
             actions: barActions(c)),
+            floatingActionButton: FloatingActionButton.extended(
+          icon: const Icon(Icons.qr_code_scanner),
+          label: Text(t('مسح البطاقات', 'Scan cards')),
+          onPressed: () => Navigator.push(c,
+              MaterialPageRoute(builder: (_) => const CardScanScreen())),
+        ),
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: db.from('students').select().order('name'),
           builder: (_, s) {
