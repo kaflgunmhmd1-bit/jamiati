@@ -268,7 +268,7 @@ class StudentPage extends StatelessWidget {
   icon: const Icon(Icons.grade),
   label: Text(t('نتائجي', 'My Results')),
   onPressed: () => Navigator.push(c,
-      MaterialPageRoute(builder: (_) => const StudentResultsPage())),
+      MaterialPageRoute(builder: (_) => StudentResultsPage())),
 ),
 const SizedBox(height: 8),
             ]),
