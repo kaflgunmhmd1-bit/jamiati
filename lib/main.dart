@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'results_page.dart';
+import 'student_results.dart';
 final locale = ValueNotifier<Locale>(const Locale('ar'));
 bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
