@@ -241,7 +241,7 @@ class AdminPage extends StatelessWidget {
       );
 }
 
-// ---------------- صفحة الطالب (مؤقتة) ----------------
+// ---------------- صفحة الطالب ----------------
 class StudentPage extends StatelessWidget {
   const StudentPage({super.key});
   @override
@@ -267,12 +267,19 @@ class StudentPage extends StatelessWidget {
                 Text('${st['college'] ?? ''} • ${st['dept'] ?? ''}'),
               const SizedBox(height: 16),
               ElevatedButton.icon(
-  icon: const Icon(Icons.grade),
-  label: Text(t('نتائجي', 'My Results')),
-  onPressed: () => Navigator.push(c,
-      MaterialPageRoute(builder: (_) => StudentResultsPage())),
-),
-const SizedBox(height: 8),
+                icon: const Icon(Icons.grade),
+                label: Text(t('نتائجي', 'My Results')),
+                onPressed: () => Navigator.push(c,
+                    MaterialPageRoute(builder: (_) => StudentResultsPage())),
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.calendar_month),
+                label: Text(t('جدولي', 'My Schedule')),
+                onPressed: () => Navigator.push(c,
+                    MaterialPageRoute(
+                        builder: (_) => const StudentSchedulePage())),
+              ),
             ]),
           );
         },
