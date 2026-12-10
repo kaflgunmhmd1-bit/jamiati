@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
-import 'models.dart';
 
 final locale = ValueNotifier<Locale>(const Locale('ar'));
 bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
+SupabaseClient get db => Supabase.instance.client;
+const green = Color(0xFF0B5D3B);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,17 +32,49 @@ class App extends StatelessWidget {
           ],
           theme: ThemeData(
               useMaterial3: true,
-              colorScheme:
-                  ColorScheme.fromSeed(seedColor: const Color(0xFF0B5D3B))),
+              colorScheme: ColorScheme.fromSeed(seedColor: green)),
           home: const Splash(),
         ),
       );
 }
 
 Widget logo(double s) => logoAsset.isEmpty
-    ? Icon(Icons.school, size: s, color: const Color(0xFF0B5D3B))
+    ? Icon(Icons.school, size: s, color: green)
     : Image.asset(logoAsset, height: s);
 
+// أزرار شريط العنوان: تغيير اللغة + تسجيل الخروج
+List<Widget> barActions(BuildContext c) => [
+      IconButton(
+        icon: const Icon(Icons.language),
+        onPressed: () =>
+            locale.value = ar ? const Locale('en') : const Locale('ar'),
+      ),
+      IconButton(
+        icon: const Icon(Icons.logout),
+        onPressed: () async {
+          await db.auth.signOut();
+          if (c.mounted) {
+            Navigator.pushAndRemoveUntil(c,
+                MaterialPageRoute(builder: (_) => const Login()), (_) => false);
+          }
+        },
+      ),
+    ];
+
+// يفتح الصفحة المناسبة حسب الدور في جدول profiles
+Future<void> openHome(BuildContext c) async {
+  final uid = db.auth.currentUser!.id;
+  final p =
+      await db.from('profiles').select('role').eq('id', uid).maybeSingle();
+  final isAdmin = (p?['role'] ?? '') == 'admin';
+  if (!c.mounted) return;
+  Navigator.pushReplacement(
+      c,
+      MaterialPageRoute(
+          builder: (_) => isAdmin ? const AdminPage() : const StudentPage()));
+}
+
+// ---------------- البداية ----------------
 class Splash extends StatefulWidget {
   const Splash({super.key});
   @override
@@ -52,7 +85,14 @@ class _SplashState extends State<Splash> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
+    Future.delayed(const Duration(seconds: 2), () async {
+      if (!mounted) return;
+      if (db.auth.currentSession != null) {
+        try {
+          await openHome(context);
+          return;
+        } catch (_) {}
+      }
       if (mounted) {
         Navigator.pushReplacement(
             context, MaterialPageRoute(builder: (_) => const Login()));
@@ -74,7 +114,161 @@ class _SplashState extends State<Splash> {
       );
 }
 
+// ---------------- تسجيل الدخول ----------------
 class Login extends StatefulWidget {
   const Login({super.key});
   @override
-  State<Login> createState()
+  State<Login> createState() => _LoginState();
+}
+
+class _LoginState extends State<Login> {
+  final email = TextEditingController();
+  final pass = TextEditingController();
+  bool busy = false;
+  String? err;
+
+  Future<void> go() async {
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    try {
+      await db.auth.signInWithPassword(
+          email: email.text.trim(), password: pass.text);
+      if (mounted) await openHome(context);
+    } on AuthException {
+      setState(() => err = t('البريد أو كلمة المرور غير صحيحة',
+          'Wrong email or password'));
+    } catch (e) {
+      setState(() => err = '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) => Scaffold(
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(children: [
+              logo(80),
+              const SizedBox(height: 12),
+              Text(t(uniNameAr, uniNameEn),
+                  style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 24),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                    labelText: t('البريد الإلكتروني', 'Email'),
+                    border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: InputDecoration(
+                    labelText: t('كلمة المرور', 'Password'),
+                    border: const OutlineInputBorder()),
+              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: busy ? null : go,
+                  child: busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(t('دخول', 'Sign in')),
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    locale.value = ar ? const Locale('en') : const Locale('ar'),
+                child: Text(t('English', 'العربية')),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+// ---------------- صفحة الإداري ----------------
+class AdminPage extends StatelessWidget {
+  const AdminPage({super.key});
+  @override
+  Widget build(BuildContext c) => Scaffold(
+        appBar: AppBar(
+            title: Text(t('لوحة الإدارة', 'Admin')),
+            actions: barActions(c)),
+        body: FutureBuilder<List<Map<String, dynamic>>>(
+          future: db.from('students').select().order('name'),
+          builder: (_, s) {
+            if (s.hasError) return Center(child: Text('${s.error}'));
+            if (!s.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final list = s.data!;
+            if (list.isEmpty) {
+              return Center(child: Text(t('لا يوجد طلاب', 'No students')));
+            }
+            return ListView.separated(
+              itemCount: list.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (_, i) {
+                final st = list[i];
+                return ListTile(
+                  leading: const Icon(Icons.person),
+                  title: Text('${st['name'] ?? ''}'),
+                  subtitle: Text(
+                      '${st['id']} • ${st['college'] ?? ''} • ${st['dept'] ?? ''} • ${t('المستوى', 'Level')} ${st['level'] ?? ''}'),
+                );
+              },
+            );
+          },
+        ),
+      );
+}
+
+// ---------------- صفحة الطالب (مؤقتة) ----------------
+class StudentPage extends StatelessWidget {
+  const StudentPage({super.key});
+  @override
+  Widget build(BuildContext c) {
+    final uid = db.auth.currentUser!.id;
+    return Scaffold(
+      appBar: AppBar(
+          title: Text(t('الصفحة الرئيسية', 'Home')), actions: barActions(c)),
+      body: FutureBuilder<Map<String, dynamic>?>(
+        future: db.from('students').select().eq('user_id', uid).maybeSingle(),
+        builder: (_, s) {
+          if (s.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final st = s.data;
+          return Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              logo(72),
+              const SizedBox(height: 12),
+              Text(st == null ? '' : '${st['name']}',
+                  style: Theme.of(c).textTheme.titleLarge),
+              if (st != null)
+                Text('${st['college'] ?? ''} • ${st['dept'] ?? ''}'),
+              const SizedBox(height: 16),
+              Text(t('خدمات الطالب قريباً', 'Student services coming soon')),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+}
