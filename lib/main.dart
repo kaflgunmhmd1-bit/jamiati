@@ -6,6 +6,7 @@ import 'results_page.dart';
 import 'student_results.dart';
 import 'student_schedule.dart';
 import 'card_scan_screen.dart';
+import 'admin_students.dart';
 final locale = ValueNotifier<Locale>(const Locale('ar'));
 bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
@@ -212,7 +213,7 @@ class AdminPage extends StatelessWidget {
   Widget build(BuildContext c) => Scaffold(
         appBar: AppBar(
             title: Text(t('لوحة الإدارة', 'Admin')),
-            actions: barActions(c)),
+            actions: [IconButton(icon: const Icon(Icons.person_add), onPressed: () => openStudentForm(c, null)), ...barActions(c)]),
             floatingActionButton: FloatingActionButton.extended(
           icon: const Icon(Icons.qr_code_scanner),
           label: Text(t('مسح البطاقات', 'Scan cards')),
@@ -236,7 +237,8 @@ class AdminPage extends StatelessWidget {
               itemBuilder: (_, i) {
                 final st = list[i];
                 return ListTile(
-                  leading: const Icon(Icons.person),
+                leading: const Icon(Icons.person),
+                  onTap: () => openStudentForm(c, st),
                   title: Text('${st['name'] ?? ''}'),
                   subtitle: Text(
                       '${st['id']} • ${st['college'] ?? ''} • ${st['dept'] ?? ''} • ${t('المستوى', 'Level')} ${st['level'] ?? ''}'),
@@ -286,11 +288,13 @@ class StudentPage extends StatelessWidget {
                 onPressed: () => Navigator.push(c,
                     MaterialPageRoute(
                         builder: (_) => const StudentSchedulePage())),
+                openStudentForm
               ),
             ]),
           );
         },
       ),
     );
+  
   }
 }
