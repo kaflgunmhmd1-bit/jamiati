@@ -10,39 +10,25 @@ class CardScanScreen extends StatefulWidget {
 }
 
 class _CardScanScreenState extends State<CardScanScreen> {
-  final _controller = MobileScannerController(errorBuilder: (context, error, child) => Center(
-  child: Padding(
-    padding: const EdgeInsets.all(16),
-    child: Text(
-      '${error.errorCode.name}\n${error.errorDetails?.message ?? ''}',
-      style: const TextStyle(color: Colors.white),
-      textAlign: TextAlign.center,
-    ),
-  ),
-),
-    detectionSpeed: DetectionSpeed.noDuplicates,
-  );
+  final _controller = MobileScannerController();
   final _db = Supabase.instance.client;
 
   bool _busy = false;
   String? _lastCode;
-  DateTime? _lastTime;
-  String _msg = 'وجّه الكاميرا نحو بطاقة الطالب';
-  Color _color = Colors.grey;
+  DateTime _lastTime = DateTime(2000);
+  String _message = 'وجّه الكاميرا نحو بطاقة الطالب';
+  Color _msgColor = Colors.blueGrey;
   final List<String> _log = [];
 
-  String _today(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
-  String _time(DateTime d) =>
-      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-
-  void _show(String msg, Color color) {
-    if (!mounted) return;
-    setState(() {
-      _msg = msg;
-      _color = color;
-    });
+  String _today() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
 
   Future<void> _onDetect(BarcodeCapture capture) async {
@@ -50,11 +36,9 @@ class _CardScanScreenState extends State<CardScanScreen> {
     final code = capture.barcodes.first.rawValue?.trim();
     if (code == null || code.isEmpty) return;
 
-    final now = DateTime.now();
     // تجاهل نفس البطاقة إذا قُرئت مرة أخرى خلال 3 ثوانٍ
-    if (code == _lastCode &&
-        _lastTime != null &&
-        now.difference(_lastTime!).inSeconds < 3) return;
+    final now = DateTime.now();
+    if (code == _lastCode && now.difference(_lastTime).inSeconds < 3) return;
     _lastCode = code;
     _lastTime = now;
 
@@ -62,33 +46,33 @@ class _CardScanScreenState extends State<CardScanScreen> {
     try {
       final student = await _db
           .from('students')
-          .select('id, name, active')
+          .select('id, name')
           .eq('card_number', code)
           .maybeSingle();
 
       if (student == null) {
-        _show('بطاقة غير مسجلة: $code', Colors.red);
-        return;
-      }
-      if (student['active'] == false) {
-        _show('الطالب ${student['name']} غير نشط', Colors.orange);
+        _show('بطاقة غير معروفة: $code', Colors.red);
         return;
       }
 
-      await _db.from('attendance').insert({
-        'student_id': student['id'],
-        'att_date': _today(now),
-        'checked_at': now.toUtc().toIso8601String(),
-        'method': 'card',
-      });
+      final id = student['id'].toString();
+      final name = (student['name'] ?? id).toString();
 
-      _show('✔ تم تسجيل حضور ${student['name']}', Colors.green);
-      setState(() => _log.insert(0, '${_time(now)}  ${student['name']}'));
-    } on PostgrestException catch (e) {
-      if (e.code == '23505') {
-        _show('مسجَّل حضوره مسبقًا اليوم', Colors.blue);
-      } else {
-        _show('خطأ: ${e.message}', Colors.red);
+      try {
+        await _db.from('attendance').insert({
+          'student_id': id,
+          'att_date': _today(),
+          'checked_at': now.toIso8601String(),
+          'method': 'card',
+        });
+        _show('تم تسجيل حضور: $name', Colors.green);
+        _log.insert(0, '${now.hour}:${now.minute.toString().padLeft(2, '0')}  $name');
+      } on PostgrestException catch (e) {
+        if (e.code == '23505') {
+          _show('$name مسجّل حضوره اليوم مسبقاً', Colors.orange);
+        } else {
+          _show('خطأ: ${e.message}', Colors.red);
+        }
       }
     } catch (e) {
       _show('خطأ: $e', Colors.red);
@@ -97,87 +81,90 @@ class _CardScanScreenState extends State<CardScanScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  void _show(String msg, Color color) {
+    if (!mounted) return;
+    setState(() {
+      _message = msg;
+      _msgColor = color;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('تسجيل الحضور بالبطاقة'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.flashlight_on),
-              tooltip: 'الإضاءة',
-              onPressed: () => _controller.toggleTorch(),
-            ),
-            IconButton(
-              icon: const Icon(Icons.cameraswitch),
-              tooltip: 'تبديل الكاميرا',
-              onPressed: () => _controller.switchCamera(),
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              flex: 3,
-              child: MobileScanner(
-                controller: _controller,
-                onDetect: _onDetect,
-              ),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              color: _color,
-              child: Row(
-                children: [
-                  if (_busy)
-                    const Padding(
-                      padding: EdgeInsets.only(left: 12),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      ),
-                    ),
-                  Expanded(
-                    child: Text(
-                      _msg,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold),
-                    ),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('مسح البطاقات'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.flash_on),
+            onPressed: () => _controller.toggleTorch(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.cameraswitch),
+            onPressed: () => _controller.switchCamera(),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            flex: 3,
+            child: MobileScanner(
+              controller: _controller,
+              onDetect: _onDetect,
+              errorBuilder: (context, error, child) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'خطأ الكاميرا: ${error.errorCode.name}\n${error.errorDetails?.message ?? ''}',
+                    style: const TextStyle(color: Colors.red, fontSize: 16),
+                    textAlign: TextAlign.center,
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text('حضور هذه الجلسة: ${_log.length}',
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-            ),
-            Expanded(
-              flex: 2,
-              child: ListView.builder(
-                itemCount: _log.length,
-                itemBuilder: (_, i) => ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.check_circle, color: Colors.green),
-                  title: Text(_log[i]),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          Container(
+            width: double.infinity,
+            color: _msgColor.withOpacity(0.15),
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                if (_busy)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 10),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                Expanded(
+                  child: Text(
+                    _message,
+                    style: TextStyle(
+                      color: _msgColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: _log.isEmpty
+                ? const Center(child: Text('لا يوجد حضور مسجّل في هذه الجلسة'))
+                : ListView.builder(
+                    itemCount: _log.length,
+                    itemBuilder: (_, i) => ListTile(
+                      leading: const Icon(Icons.check_circle, color: Colors.green),
+                      title: Text(_log[i]),
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
