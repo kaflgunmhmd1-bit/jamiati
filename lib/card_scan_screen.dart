@@ -10,7 +10,16 @@ class CardScanScreen extends StatefulWidget {
 }
 
 class _CardScanScreenState extends State<CardScanScreen> {
-  final _controller = MobileScannerController(
+  final _controller = MobileScannerController(errorBuilder: (context, error, child) => Center(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Text(
+      '${error.errorCode.name}\n${error.errorDetails?.message ?? ''}',
+      style: const TextStyle(color: Colors.white),
+      textAlign: TextAlign.center,
+    ),
+  ),
+),
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   final _db = Supabase.instance.client;
