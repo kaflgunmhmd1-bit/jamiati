@@ -14,7 +14,8 @@ final locale = ValueNotifier<Locale>(const Locale('ar'));
 bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
 SupabaseClient get db => Supabase.instance.client;
-const green = Color(0xFF0B5D3B);
+const green = Color(0xFF14213D);
+const gold = Color(0xFFFCA311);;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,8 +39,20 @@ class App extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(seedColor: green)),
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(seedColor: green).copyWith(
+      primary: green,
+      primaryContainer: gold,
+      onPrimaryContainer: green),
+  scaffoldBackgroundColor: const Color(0xFFF7F7F5),
+  appBarTheme: const AppBarTheme(
+      backgroundColor: green, foregroundColor: Colors.white),
+  elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+          backgroundColor: green,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(220, 52))),
+),
           home: const Splash(),
         ),
       );
