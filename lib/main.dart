@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
-import 'results_page.dart';
 import 'student_results.dart';
 import 'student_schedule.dart';
+import 'student_attendance.dart';
 import 'card_scan_screen.dart';
 import 'admin_students.dart';
 import 'admin_results.dart';
-import 'student_attendance.dart';
 import 'admin_schedule.dart';
+
 final locale = ValueNotifier<Locale>(const Locale('ar'));
 bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
@@ -39,20 +39,20 @@ class App extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(seedColor: green).copyWith(
-      primary: green,
-      primaryContainer: gold,
-      onPrimaryContainer: green),
-  scaffoldBackgroundColor: const Color(0xFFF7F7F5),
-  appBarTheme: const AppBarTheme(
-      backgroundColor: green, foregroundColor: Colors.white),
-  elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-          backgroundColor: green,
-          foregroundColor: Colors.white,
-          minimumSize: const Size(220, 52))),
-),
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(seedColor: green).copyWith(
+                primary: green,
+                primaryContainer: gold,
+                onPrimaryContainer: green),
+            scaffoldBackgroundColor: const Color(0xFFF7F7F5),
+            appBarTheme: const AppBarTheme(
+                backgroundColor: green, foregroundColor: Colors.white),
+            elevatedButtonTheme: ElevatedButtonThemeData(
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: green,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(220, 52))),
+          ),
           home: const Splash(),
         ),
       );
@@ -148,6 +148,94 @@ class _SplashState extends State<Splash> {
       );
 }
 
+// ---------------- تسجيل الدخول ----------------
+class Login extends StatefulWidget {
+  const Login({super.key});
+  @override
+  State<Login> createState() => _LoginState();
+}
+
+class _LoginState extends State<Login> {
+  final email = TextEditingController();
+  final pass = TextEditingController();
+  bool busy = false;
+  String? err;
+
+  Future<void> go() async {
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    try {
+      await db.auth.signInWithPassword(
+          email: email.text.trim(), password: pass.text);
+      if (mounted) await openHome(context);
+    } on AuthException {
+      setState(() => err = t('البريد أو كلمة المرور غير صحيحة',
+          'Wrong email or password'));
+    } catch (e) {
+      setState(() => err = '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) => Scaffold(
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(children: [
+              logo(80),
+              const SizedBox(height: 12),
+              Text(t(uniNameAr, uniNameEn),
+                  style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 24),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                    labelText: t('البريد الإلكتروني', 'Email'),
+                    border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: InputDecoration(
+                    labelText: t('كلمة المرور', 'Password'),
+                    border: const OutlineInputBorder()),
+              ),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(err!, style: const TextStyle(color: Colors.red)),
+                ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: busy ? null : go,
+                  child: busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(t('دخول', 'Sign in')),
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    locale.value = ar ? const Locale('en') : const Locale('ar'),
+                child: Text(t('English', 'العربية')),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
 // ---------------- صفحة الإداري ----------------
 // يفتح نموذج إضافة/تعديل طالب ثم يحدّث القائمة عند الرجوع
 Future<void> openStudentForm(BuildContext c, Map<String, dynamic>? st) async {
@@ -165,10 +253,11 @@ class AdminPage extends StatelessWidget {
   Widget build(BuildContext c) => Scaffold(
         appBar: AppBar(title: Text(t('لوحة الإدارة', 'Admin')), actions: [
           IconButton(
-  icon: const Icon(Icons.calendar_month),
-  onPressed: () => Navigator.push(c,
-      MaterialPageRoute(builder: (_) => const AdminSchedulePage())),
-),IconButton(
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () => Navigator.push(c,
+                MaterialPageRoute(builder: (_) => const AdminSchedulePage())),
+          ),
+          IconButton(
               icon: const Icon(Icons.person_add),
               onPressed: () => openStudentForm(c, null)),
           ...barActions(c),
@@ -255,12 +344,15 @@ class StudentPage extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => StudentResultsPage())),
               ),
               const SizedBox(height: 8),
-ElevatedButton.icon(
-  icon: const Icon(Icons.fact_check),
-  label: Text(t('حضوري', 'My Attendance')),
-  onPressed: () => Navigator.push(c,
-      MaterialPageRoute(builder: (_) => const StudentAttendancePage())),
-),const SizedBox(height: 8),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.fact_check),
+                label: Text(t('حضوري', 'My Attendance')),
+                onPressed: () => Navigator.push(
+                    c,
+                    MaterialPageRoute(
+                        builder: (_) => const StudentAttendancePage())),
+              ),
+              const SizedBox(height: 8),
               ElevatedButton.icon(
                 icon: const Icon(Icons.calendar_month),
                 label: Text(t('جدولي', 'My Schedule')),
