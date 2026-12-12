@@ -1,5 +1,5 @@
 name: jamiati
-description: جامعتي - جامعة النيل الأبيض (My University - White Nile University)
+description: "جامعتي - جامعة النيل الأبيض"
 publish_to: none
 version: 0.1.0+1
 environment:
@@ -10,7 +10,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   supabase_flutter: ^2.5.0
-mobile_scanner: ^7.0.0
+  mobile_scanner: ^7.0.0
   pdf: ^3.10.8
   printing: ^5.12.0
 flutter:
