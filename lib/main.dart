@@ -9,6 +9,7 @@ import 'card_scan_screen.dart';
 import 'admin_students.dart';
 import 'admin_results.dart';
 import 'student_attendance.dart';
+import 'admin_schedule.dart';
 final locale = ValueNotifier<Locale>(const Locale('ar'));
 bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
@@ -225,6 +226,10 @@ class AdminPage extends StatelessWidget {
   Widget build(BuildContext c) => Scaffold(
         appBar: AppBar(title: Text(t('لوحة الإدارة', 'Admin')), actions: [
           IconButton(
+  icon: const Icon(Icons.calendar_month),
+  onPressed: () => Navigator.push(c,
+      MaterialPageRoute(builder: (_) => const AdminSchedulePage())),
+),IconButton(
               icon: const Icon(Icons.person_add),
               onPressed: () => openStudentForm(c, null)),
           ...barActions(c),
