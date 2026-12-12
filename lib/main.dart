@@ -98,7 +98,31 @@ Future<void> openHome(BuildContext c) async {
 class Splash extends StatefulWidget {
   const Splash({super.key});
   @override
-  State<Splash> createState() => _SplashState();
+  Widget build(BuildContext c) => Scaffold(
+        backgroundColor: green,
+        body: Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 1500),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Opacity(
+              opacity: v.clamp(0.0, 1.0),
+              child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              CircleAvatar(
+                  radius: 72,
+                  backgroundColor: Colors.white,
+                  child: logo(88)),
+              const SizedBox(height: 20),
+              Text(t(appNameAr, appNameEn),
+                  style: const TextStyle(color: Colors.white, fontSize: 30)),
+              Text(t(uniNameAr, uniNameEn),
+                  style: const TextStyle(color: gold, fontSize: 18)),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _SplashState extends State<Splash> {
