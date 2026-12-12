@@ -98,31 +98,7 @@ Future<void> openHome(BuildContext c) async {
 class Splash extends StatefulWidget {
   const Splash({super.key});
   @override
-  Widget build(BuildContext c) => Scaffold(
-        backgroundColor: green,
-        body: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: 1.0),
-            duration: const Duration(milliseconds: 1500),
-            curve: Curves.easeOutBack,
-            builder: (_, v, child) => Opacity(
-              opacity: v.clamp(0.0, 1.0),
-              child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
-            ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              CircleAvatar(
-                  radius: 72,
-                  backgroundColor: Colors.white,
-                  child: logo(88)),
-              const SizedBox(height: 20),
-              Text(t(appNameAr, appNameEn),
-                  style: const TextStyle(color: Colors.white, fontSize: 30)),
-              Text(t(uniNameAr, uniNameEn),
-                  style: const TextStyle(color: gold, fontSize: 18)),
-            ]),
-          ),
-        ),
-      );
+  State<Splash> createState() => _SplashState();
 }
 
 class _SplashState extends State<Splash> {
@@ -146,100 +122,26 @@ class _SplashState extends State<Splash> {
 
   @override
   Widget build(BuildContext c) => Scaffold(
+        backgroundColor: green,
         body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            logo(96),
-            const SizedBox(height: 16),
-            Text(t(appNameAr, appNameEn),
-                style: Theme.of(c).textTheme.headlineMedium),
-            Text(t(uniNameAr, uniNameEn)),
-          ]),
-        ),
-      );
-}
-
-// ---------------- تسجيل الدخول ----------------
-class Login extends StatefulWidget {
-  const Login({super.key});
-  @override
-  State<Login> createState() => _LoginState();
-}
-
-class _LoginState extends State<Login> {
-  final email = TextEditingController();
-  final pass = TextEditingController();
-  bool busy = false;
-  String? err;
-
-  Future<void> go() async {
-    setState(() {
-      busy = true;
-      err = null;
-    });
-    try {
-      await db.auth.signInWithPassword(
-          email: email.text.trim(), password: pass.text);
-      if (mounted) await openHome(context);
-    } on AuthException {
-      setState(() => err = t('البريد أو كلمة المرور غير صحيحة',
-          'Wrong email or password'));
-    } catch (e) {
-      setState(() => err = '$e');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) => Scaffold(
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(children: [
-              logo(80),
-              const SizedBox(height: 12),
-              Text(t(uniNameAr, uniNameEn),
-                  style: Theme.of(c).textTheme.titleLarge),
-              const SizedBox(height: 24),
-              TextField(
-                controller: email,
-                keyboardType: TextInputType.emailAddress,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                    labelText: t('البريد الإلكتروني', 'Email'),
-                    border: const OutlineInputBorder()),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: pass,
-                obscureText: true,
-                decoration: InputDecoration(
-                    labelText: t('كلمة المرور', 'Password'),
-                    border: const OutlineInputBorder()),
-              ),
-              if (err != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(err!, style: const TextStyle(color: Colors.red)),
-                ),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 1500),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Opacity(
+              opacity: v.clamp(0.0, 1.0),
+              child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              CircleAvatar(
+                  radius: 72,
+                  backgroundColor: Colors.white,
+                  child: logo(88)),
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: busy ? null : go,
-                  child: busy
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(t('دخول', 'Sign in')),
-                ),
-              ),
-              TextButton(
-                onPressed: () =>
-                    locale.value = ar ? const Locale('en') : const Locale('ar'),
-                child: Text(t('English', 'العربية')),
-              ),
+              Text(t(appNameAr, appNameEn),
+                  style: const TextStyle(color: Colors.white, fontSize: 30)),
+              Text(t(uniNameAr, uniNameEn),
+                  style: const TextStyle(color: gold, fontSize: 18)),
             ]),
           ),
         ),
