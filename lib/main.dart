@@ -15,7 +15,7 @@ bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
 SupabaseClient get db => Supabase.instance.client;
 const green = Color(0xFF14213D);
-const gold = Color(0xFFFCA311);;
+const gold = Color(0xFFFCA311);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
