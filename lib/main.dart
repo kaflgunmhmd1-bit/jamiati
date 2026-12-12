@@ -8,7 +8,7 @@ import 'student_schedule.dart';
 import 'card_scan_screen.dart';
 import 'admin_students.dart';
 import 'admin_results.dart';
-
+import 'student_attendance.dart';
 final locale = ValueNotifier<Locale>(const Locale('ar'));
 bool get ar => locale.value.languageCode == 'ar';
 String t(String a, String e) => ar ? a : e;
@@ -311,6 +311,12 @@ class StudentPage extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => StudentResultsPage())),
               ),
               const SizedBox(height: 8),
+ElevatedButton.icon(
+  icon: const Icon(Icons.fact_check),
+  label: Text(t('حضوري', 'My Attendance')),
+  onPressed: () => Navigator.push(c,
+      MaterialPageRoute(builder: (_) => const StudentAttendancePage())),
+),const SizedBox(height: 8),
               ElevatedButton.icon(
                 icon: const Icon(Icons.calendar_month),
                 label: Text(t('جدولي', 'My Schedule')),
